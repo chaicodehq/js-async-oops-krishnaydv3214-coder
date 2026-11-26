@@ -73,17 +73,150 @@
  *   // ]
  */
 export function orderChai(type, quantity) {
-  // Your code here
+  let typeArr=["cutting", "special", "ginger", "masala"];
+  const prices= { cutting: 10, special: 20, ginger: 15, masala: 25 };
+  return new Promise((resolve,reject)=>{
+       if(!typeArr.includes(type)){
+        reject(new Error("Yeh chai available nahi hai!"));
+        return;
+       }
+
+         if (typeof quantity !== "number" || quantity <= 0) {
+            reject(new Error("Kitni chai chahiye bhai?"));
+            return;
+        }
+     
+        setTimeout(()=>{
+            resolve({
+                type,
+                quantity,
+                total: prices[type] * quantity
+            });
+        },100);
+
+  });
+
+  // orderChai("cutting", 3)
+  //   .then((result) => console.log(result))
+  //   .catch((error) => console.log(error.message));
+ 
+  //  orderChai("coffee",2)
+  //  .then((result)=>console.log(result))
+  //  .catch((error)=>console.log(error.message))
+
 }
 
 export function checkIngredients(ingredient) {
-  // Your code here
+   let ingArr= ["tea", "milk", "sugar", "ginger", "cardamom"];
+   return new Promise((resolve,reject)=>{
+        if(ingArr.includes(ingredient)){
+          resolve({
+             ingredient, 
+             available: true ,
+          })
+        }else {
+          reject(new Error(`${ingredient} khatam ho gaya!`))
+        }
+   });
 }
 
 export function prepareChaiWithTimeout(type, timeoutMs) {
-  // Your code here
+  // let typeArr=["cutting", "special", "ginger", "masala"];
+  //     return Promise.race([
+  //        new Promise((resolve,reject)=>{
+            
+  //        }),
+  //        new Promise((resolve,reject)=>{
+  //          setTimeout(()=>{
+  //             reject(new Error("Bahut der ho gayi, chai nahi bani!"));
+  //          },timeoutMs);
+  //        })
+  //     ])
+
+     const chaiPromise = orderChai(type, 1);
+
+    const timeoutPromise = new Promise((resolve, reject) => {
+        setTimeout(() => {
+            reject(new Error("Bahut der ho gayi, chai nahi bani!"));
+        }, timeoutMs);
+    });
+
+    return Promise.race([
+        chaiPromise,
+        timeoutPromise
+    ]);
 }
 
+
+//  * Function: processChaiQueue(orders)
+//  *   - Takes array of { type, quantity } objects
+//  *   - Processes each order using orderChai
+//  *   - Returns Promise that resolves with array of results
+//  *   - Each result: { status: "fulfilled", value: orderResult }
+//  *     or { status: "rejected", reason: errorMessage }
+//  *   - Like Promise.allSettled behavior — ALL orders are attempted,
+//  *     failures don't stop other orders
+//  *   - Agar orders array empty hai, resolve with empty array
+
 export function processChaiQueue(orders) {
-  // Your code here
+  // if(orders.length===0) {
+  //    return Promise.resolve([]);
+   
+  // }
+  //  return Promise.allSettled(
+  //   orders.map((ele)=>orderChai(ele.type,ele.quantity)),
+  //  );
+  const promises = orders.map((order) => {
+        return orderChai(order.type, order.quantity);
+    });
+
+    return Promise.allSettled(promises)
+        .then((results) => {
+
+            return results.map((result) => {
+
+                if (result.status === "fulfilled") {
+                    return {
+                        status: "fulfilled",
+                        value: result.value
+                    };
+                }
+
+                return {
+                    status: "rejected",
+                    reason: result.reason.message
+                };
+
+            });
+
+        });
+    
 }
+// One thing to remember: Promise.allSettled([])
+// automatically resolves with [].
+// So your empty-array condition is already handled!
+
+// const promises = orders.map((order) => {
+//         return orderChai(order.type, order.quantity);
+//     });
+
+//     return Promise.allSettled(promises)
+//         .then((results) => {
+
+//             return results.map((result) => {
+
+//                 if (result.status === "fulfilled") {
+//                     return {
+//                         status: "fulfilled",
+//                         value: result.value
+//                     };
+//                 }
+
+//                 return {
+//                     status: "rejected",
+//                     reason: result.reason.message
+//                 };
+
+//             });
+
+//         });

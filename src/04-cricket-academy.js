@@ -129,80 +129,204 @@
  */
 export class Player {
   constructor(name, age, team) {
-    // Your code here
+         constructor(name, age, team)
+       this.name=name;
+       this.age=age;
+       this.team=team;
+       this.trainingHours = 0
   }
 
   getProfile() {
-    // Your code here
+     return {
+       name:this.name,
+       age:this.age,
+       team:this.team,
+       role:"player",
+       trainingHours: this.trainingHours,
+
+       
+     }
   }
 
   train(hours) {
-    // Your code here
+   if ( hours <= 0) return -1;
+    this.trainingHours+=hours;
+    return this.trainingHours;
   }
 
   getTrainingHours() {
-    // Your code here
+      return this.trainingHours;
   }
 }
 
 export class Batsman extends Player {
   constructor(name, age, team, battingStyle) {
-    // Your code here
+    super(name,age,team);
+    this.battingStyle=battingStyle;
+   this.innings = [];
   }
 
   playInnings(runs, balls) {
-    // Your code here
+    if(runs<0 || balls<=0) return null;
+      const strikeRate=(runs/balls)*100;
+       const obj={
+        runs,
+        balls,
+        strikeRate,
+       }
+        this.innings.push(obj);
+        return obj;
   }
 
   getStrikeRate() {
-    // Your code here
+     if (this.innings.length === 0) return 0;
+     let sum=0;
+     let x=this.innings;
+     for(let i=0;i<x.length;i++){
+        sum+=x[i].strikeRate;
+     }
+     return sum/(x.length);
   }
 
   getProfile() {
-    // Your code here
+    let sum=0;
+     let x=this.innings;
+     for(let i=0;i<x.length;i++){
+        sum+=x[i].runs;
+     }
+    return {
+         ...super.getProfile(),
+      battingStyle:this.battingStyle,
+      role: "batsman",
+      totalRuns:sum,
+      inningsPlayed:this.innings.length,
+    }
   }
 }
 
 export class Bowler extends Player {
   constructor(name, age, team, bowlingStyle) {
-    // Your code here
+       super(name, age, team);
+       this.bowlingStyle=bowlingStyle;
+       this.spells = [];
   }
 
   bowlSpell(wickets, runsConceded, overs) {
-    // Your code here
+    if(wickets < 0 || runsConceded < 0 || overs <= 0) return null;
+    let economy= runsConceded/overs;
+    const obj={
+      wickets,
+      runsConceded,
+       overs,
+       economy,
+    }
+    this.spells.push(obj);
+    return obj;
   }
 
   getEconomy() {
-    // Your code here
+    if (this.spells.length === 0) return 0;
+     let sum=0;
+     let x=this.spells;
+     for(let i=0;i<x.length;i++){
+        sum+=x[i].economy;
+     }
+     return sum/(x.length);
   }
 
   getProfile() {
-    // Your code here
+      let sum=0;
+     let x=this.spells;
+     for(let i=0;i<x.length;i++){
+        sum+=x[i].wickets;
+     }
+    return {
+         ...super.getProfile(),
+         bowlingStyle: this.bowlingStyle,
+         role: "bowler",
+         totalWickets:sum,
+         spellsBowled: this.spells.length,
+    }
   }
 }
 
 export class AllRounder extends Player {
   constructor(name, age, team, battingStyle, bowlingStyle) {
-    // Your code here
+         super(name, age, team);
+        this.battingStyle=battingStyle;
+        this.bowlingStyle=bowlingStyle;
+        this.spells = [];
+        this.innings=[];
+
   }
 
   playInnings(runs, balls) {
-    // Your code here
+      if(runs<0 || balls<=0) return null;
+      const strikeRate=(runs/balls)*100;
+       const obj={
+        runs,
+        balls,
+        strikeRate,
+       }
+        this.innings.push(obj);
+       return obj;
   }
 
   bowlSpell(wickets, runsConceded, overs) {
-    // Your code here
+       if(wickets < 0 || runsConceded < 0 || overs <= 0) return null;
+    let economy= runsConceded/overs;
+    const obj={
+      wickets,
+      runsConceded,
+       overs,
+       economy,
+    }
+    this.spells.push(obj);
+   return obj;
   }
 
   getStrikeRate() {
-    // Your code here
+     if (this.innings.length === 0) return 0;
+     let sum=0;
+     let x=this.innings;
+     for(let i=0;i<x.length;i++){
+        sum+=x[i].strikeRate;
+     }
+     return sum/(x.length);
   }
 
   getEconomy() {
-    // Your code here
+        if (this.spells.length === 0) return 0;
+     let sum=0;
+     let x=this.spells;
+     for(let i=0;i<x.length;i++){
+        sum+=x[i].economy;
+     }
+     return sum/(x.length);
   }
 
   getProfile() {
-    // Your code here
+    let totalRuns=0;
+     let x1=this.innings;
+     for(let i=0;i<x1.length;i++){
+        totalRuns+=x1[i].runs;
+     }
+    let totalWickets=0;
+     let x=this.spells;
+     for(let i=0;i<x.length;i++){
+           totalWickets+=x[i].wickets;
+     }
+
+     const obj={
+       ...super.getProfile(),
+       battingStyle:this.battingStyle,
+       bowlingStyle:this.bowlingStyle,
+       role:"allrounder",
+       totalRuns,
+       totalWickets,
+       inningsPlayed:this.innings.length,
+       spellsBowled:this.spells.length,
+     }
+     return obj;
   }
 }

@@ -114,40 +114,170 @@
  */
 export class PaymentError extends Error {
   constructor(message, code, amount) {
-    // Your code here
+    super(message);
+
+        this.name = "PaymentError";
+        this.code = code;
+        this.amount = amount;
+       
   }
+
+  
 }
 
 export class InsufficientFundsError extends PaymentError {
   constructor(amount, balance) {
-    // Your code here
+    const message = `Insufficient funds: need ${amount}, have ${balance}`;
+        const code = "INSUFFICIENT_FUNDS";
+
+        super(message, code, amount);
+
+        this.name = "InsufficientFundsError";
+        this.balance = balance;
+  
   }
 }
 
 export class NetworkError extends PaymentError {
   constructor(amount) {
-    // Your code here
+    
+        const message = "Network error during transaction";
+        const code = "NETWORK_ERROR";
+
+        super(message, code, amount);
+
+        this.name = "NetworkError";
+        this.retryable = true;
   }
 }
 
 export class FraudDetectedError extends PaymentError {
   constructor(amount) {
-    // Your code here
+    const message = "Suspicious transaction detected";
+        const code = "FRAUD_DETECTED";
+
+        super(message, code, amount);
+
+        this.name = "FraudDetectedError";
+        this.retryable = false;
   }
 }
 
+
+ 
 export async function processPayment(amount, balance, networkStatus) {
-  // Your code here
+   await new Promise(resolve => setTimeout(resolve, 50));
+    if (typeof amount !== "number" || !Number.isFinite(amount) || amount <= 0) {
+        throw new PaymentError("Invalid amount", "INVALID_AMOUNT", amount);
+    }
+       if (amount > balance) {
+        throw new InsufficientFundsError(amount, balance);
+    }
+
+    if (networkStatus === "offline") {
+        throw new NetworkError(amount);
+    }
+
+    if (amount > 100000) {
+        throw new FraudDetectedError(amount);
+    }
+    return {
+      transactionId: "TXN" + Math.floor(Math.random() * 1000000),
+      amount,
+      status: "success",
+      timestamp: new Date().toISOString()
+    }
+
 }
+
+//  * Function: retryPayment(paymentFn, maxRetries, delayMs)
+//  *   - async function
+//  *   - paymentFn is a function that returns a Promise (like () => processPayment(...))
+//  *   - Calls paymentFn. If it succeeds, return result.
+//  *   - If it fails with NetworkError: retry up to maxRetries times
+//  *     Wait delayMs between each retry
+//  *   - If it fails with any OTHER error: re-throw immediately (no retry)
+//  *   - If all retries exhausted: throw the last NetworkError
+//  *   - maxRetries must be >= 0, delayMs must be > 0
 
 export async function retryPayment(paymentFn, maxRetries, delayMs) {
-  // Your code here
+  
+    let retries=0;
+   while(true){
+    try{
+    return await paymentFn();
+    }catch(error){
+      if(retries>=maxRetries) {
+        throw error;
+      }
+      retries++;
+      if(!(error instanceof NetworkError) ){
+         throw error;
+      }
+       await new Promise(resolve => setTimeout(resolve, delayMs));
+    }
+   
+   }
+
 }
+
 
 export async function processWithFallback(primaryFn, fallbackFn) {
-  // Your code here
+   try{
+    return await primaryFn(); 
+   }catch(primaryError){
+    try{
+      return await fallbackFn();
+    }catch(fallbackError){
+      const message= `Primary: ${primaryError.message}, Fallback: ${fallbackError.message}`;
+      const code ="BOTH_FAILED";
+      throw new PaymentError(message,code,0);
+    }
+
+   }
+
 }
 
+//  * Function: categorizeError(error)
+//  *   - Synchronous function (not async)
+//  *   - Takes an error object and returns a categorization:
+//  *   - If error instanceof InsufficientFundsError:
+//  *     { type: "insufficient_funds", retryable: false, message: error.message }
+//  *   - If error instanceof NetworkError:
+//  *     { type: "network", retryable: true, message: error.message }
+//  *   - If error instanceof FraudDetectedError:
+//  *     { type: "fraud", retryable: false, message: error.message }
+//  *   - Otherwise:
+//  *     { type: "unknown", retryable: false, message: error.message || "Unknown error" }
+
 export function categorizeError(error) {
-  // Your code here
+  if (error instanceof InsufficientFundsError) {
+        return {
+            type: "insufficient_funds",
+            retryable: false,
+            message: error.message
+        };
+    }
+
+    if (error instanceof NetworkError) {
+        return {
+            type: "network",
+            retryable: true,
+            message: error.message
+        };
+    }
+
+    if (error instanceof FraudDetectedError) {
+        return {
+            type: "fraud",
+            retryable: false,
+            message: error.message
+        };
+    }
+
+    return {
+        type: "unknown",
+        retryable: false,
+        message: error.message || "Unknown error"
+    };
 }

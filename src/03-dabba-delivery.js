@@ -76,30 +76,142 @@
  */
 export class DabbaService {
   constructor(serviceName, area) {
-    // Your code here
+      this.serviceName = serviceName
+      this.area = area
+       this.customers = [] 
+       this._nextId = 1 
   }
 
   addCustomer(name, address, mealPreference) {
-    // Your code here
+    const mealPreferenceArray=["veg","nonveg","jain"];
+    if( !mealPreferenceArray.includes(mealPreference)) return null;
+    for(let i=0;i<this.customers.length;i++){
+      if(name==this.customers[i].name) return null;
+    }
+    let customer={
+       id: this._nextId,
+       name,
+       address,
+       mealPreference,
+       //  batchTime: new Date().toISOString(), The JavaScript expression new Date().toISOString() returns 
+       // the current date and time as a 24-character string in UTC following the ISO 8601 standard
+        active: true, 
+        delivered: false
+    }
+    this.customers.push(customer);
+     this._nextId++;
+    return customer;
+
   }
 
   removeCustomer(name) {
-    // Your code here
+    for (let i = 0; i < this.customers.length; i++) {
+      if (name === this.customers[i].name &&
+          this.customers[i].active === true) {
+
+        this.customers[i].active = false;
+        return true;
+      }
+    }
+
+    return false;
   }
 
   createDeliveryBatch() {
-    // Your code here
+      let batch = [];
+
+    for (let i = 0; i < this.customers.length; i++) {
+      if (this.customers[i].active === true) {
+
+        this.customers[i].delivered = false;
+
+        let delivery = {
+          customerId: this.customers[i].id,
+          name: this.customers[i].name,
+          address: this.customers[i].address,
+          mealPreference: this.customers[i].mealPreference,
+          batchTime: new Date().toISOString()
+        };
+
+        batch.push(delivery);
+      }
+    }
+
+    return batch;
+     
   }
 
   markDelivered(customerId) {
-    // Your code here
+    for (let i = 0; i < this.customers.length; i++) {
+      if (this.customers[i].id === customerId &&
+          this.customers[i].active === true) {
+
+        this.customers[i].delivered = true;
+        return true;
+      }
+    }
+
+    return false;
   }
 
   getDailyReport() {
-    // Your code here
+    let totalCustomers = 0;
+    let delivered = 0;
+    let pending = 0;
+
+    let mealBreakdown = {
+      veg: 0,
+      nonveg: 0,
+      jain: 0
+    };
+
+    for (let i = 0; i < this.customers.length; i++) {
+      let customer = this.customers[i];
+
+      if (customer.active === true) {
+        totalCustomers++;
+
+        if (customer.delivered === true) {
+          delivered++;
+        } else {
+          pending++;
+        }
+
+        mealBreakdown[customer.mealPreference]++;
+      }
+    }
+
+    return {
+      totalCustomers,
+      delivered,
+      pending,
+      mealBreakdown
+    };
   }
 
   getCustomer(name) {
-    // Your code here
+   for(let i=0;i<this.customers.length;i++){
+      if(name===this.customers[i].name  ) return this.customers[i];
+    }
+    return null;
+
   }
 }
+
+
+//  if(this.customers.length==0) return [];
+//      for(let i=0;i<this.customers.length;i++){
+//      this.customers[i].delivered==false;
+//     }
+//     for(let i=0;i<this.customers.length;i++){
+//       if( this.customers[i].active==true){
+//         let delivery={
+//       customerId:this.customers[i]. id, 
+//       name : this.customers[i].name, 
+//       address : this.customers[i].address, 
+//        mealPreference: this.customers[i].mealPreference, 
+//  *     batchTime: this.customers[i].batchTime, 
+//      }
+//       }
+//      return delivery;
+//     }

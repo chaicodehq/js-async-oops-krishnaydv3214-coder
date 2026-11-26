@@ -84,26 +84,158 @@
  *   // => [ { status: "fulfilled", value: { ...delivered order } },
  *   //      { status: "fulfilled", value: { error: "Invalid order details!", status: "failed" } } ]
  */
+
+
 export function placeOrder(restaurant, items) {
-  // Your code here
+  //  if(typeof restaurant!=="string" ||  restaurant.trim() === "" || !Array.isArray(items) || items.length===0) {
+  //   return Promise.reject("Invalid order details!");
+  //  }
+  //  return new Promise((resolve,reject)=>{
+  //   setTimeout(()=>{
+  //     resolve({
+  //       orderId: Math.floor(Math.random() * 10000),
+  //         restaurant,
+  //          items,
+  //         status: "placed",
+  //         timestamp: new Date().toISOString(),
+  //     })
+  //   },50)
+  //  })
+
+   return new Promise((resolve, reject) => {
+
+        if (
+            typeof restaurant !== "string" ||
+            restaurant.trim() === "" ||
+            !Array.isArray(items) ||
+            items.length === 0
+        ) {
+            reject(new Error("Invalid order details!"));
+            return;
+        }
+
+        setTimeout(() => {
+            const order = {
+                orderId: Math.floor(Math.random() * 10000),
+                restaurant,
+                items,
+                status: "placed",
+                timestamp: new Date().toISOString()
+            };
+
+            resolve(order);
+        }, 50);
+    });
 }
+
+
+
+
 
 export function confirmOrder(order) {
-  // Your code here
+   return new Promise((resolve,reject)=>{
+       if(!order || !order.orderId || order.status!=="placed"){
+         reject(new Error("Order cannot be confirmed!"));
+            return;
+       }
+       resolve({
+            ...order,
+            status: "confirmed",
+            estimatedTime: 30
+        });
+
+   })
 }
 
+
+
 export function assignRider(order) {
-  // Your code here
+  let rArr=["Rahul", "Priya", "Amit", "Neha", "Vikram"]
+  let n=rArr.length;
+  return new Promise((resolve,reject)=>{
+    if(order.status!=="confirmed"){
+       reject(new Error("Order not confirmed yet!"));
+       return ;
+    }
+     let rNum=Math.floor( (Math.random()*n));
+     resolve({
+       ...order, 
+       rider: rArr[rNum], 
+       status: "assigned"
+     })
+
+  })
 }
 
 export function deliverOrder(order) {
-  // Your code here
+   return new Promise((resolve, reject) => {
+
+        if (
+            !order ||
+            order.status !== "assigned" ||
+            !order.rider
+        ) {
+            reject(new Error("No rider assigned!"));
+            return;
+        }
+
+        const deliveredOrder = {
+            ...order,
+            status: "delivered",
+            deliveredAt: new Date().toISOString()
+        };
+
+        resolve(deliveredOrder);
+    });
 }
+
+
+
+
+
 
 export function processDelivery(restaurant, items) {
-  // Your code here
+   return  placeOrder(restaurant, items)
+   .then((order)=>confirmOrder(order))
+   .then((order)=> assignRider(order))
+   .then((order)=>deliverOrder(order))
+   .catch(error => ({ error: error.message, status: "failed" }));
 }
 
+
+
+
+
 export function processMultipleOrders(orderList) {
-  // Your code here
+  //  const pArr=orderList.map((order)=>processDelivery(order.restaurant,order.items));
+  //    return Promise.allSettled(pArr);
+
+
+  //or 
+
+     const promises = orderList.map(order => {
+        return processDelivery(order.restaurant, order.items);
+    });
+
+    return Promise.allSettled(promises)
+    .then((promisesStat)=>{
+        return promisesStat.map((promise)=>{
+           if(promise.status==="fulfilled"){
+            return {
+               status:promise.status,
+              value: promise.value,
+            }
+           }
+           if(promise.status==="rejected"){
+            return   {
+               status:promise.status,
+              reason: promise.reason.message,
+            }
+           }
+        })
+    })
 }
+
+
+
+

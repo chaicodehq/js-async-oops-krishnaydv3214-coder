@@ -123,55 +123,170 @@ export class TempleQueue {
   #maxCapacity;
   #vipEnabled;
 
-  constructor(templeName, maxCapacity) {
-    // Your code here
+  constructor(templeName, maxCapacity=100) {
+     this.templeName = templeName 
+      if (maxCapacity <= 0) {
+    throw new Error("Max capacity must be greater than 0");
+  }
+
+    this.#devotees = []
+    this.#maxCapacity = maxCapacity 
+    this.#vipEnabled = false
+    
   }
 
   get length() {
-    // Your code here
+     return this.#devotees.length;
   }
 
   get isEmpty() {
-    // Your code here
+   return this.#devotees.length === 0;
   }
 
   get vipEnabled() {
-    // Your code here
+    return this.#vipEnabled;
   }
 
   set vipEnabled(value) {
-    // Your code here
+    if(typeof value!=="boolean") throw new TypeError("VIP status must be a boolean");
+     this.#vipEnabled=value;
   }
 
+ 
   enqueue(name, type) {
-    // Your code here
+    if (!name || (type !== "regular" && type !== "vip")) {
+            return null;
+        }
+
+        if (this.#devotees.length >= this.#maxCapacity) {
+            return null;
+        }
+    const devotee = {
+            name,
+            type,
+            joinedAt: new Date().toISOString()
+        };
+
+        if (type === "vip" && this.#vipEnabled) {
+            this.#devotees.unshift(devotee);
+        } else {
+            this.#devotees.push(devotee);
+        }
+
+        return devotee;
   }
 
+
+//    *
+//  *     dequeue()
+//  *       - Removes and returns the FIRST devotee from queue
+//  *       - Returns null if queue is empty
   dequeue() {
-    // Your code here
+     if (this.#devotees.length === 0) {
+    return null;
+}
+        return this.#devotees.shift();
   }
 
+
+//    *     peek()
+//  *       - Returns the FIRST devotee WITHOUT removing
+//  *       - Returns null if queue is empty
   peek() {
-    // Your code here
+    return this.#devotees[0] ?? null;
   }
 
+//    *
+//  *     contains(name)
+//  *       - Returns true if a devotee with that name is in the queue
+//  *       - Returns false otherwise
   contains(name) {
-    // Your code here
+    return this.#devotees.some(
+            devotee => devotee.name === name
+        );
   }
-
+// *
+//  *     toArray()
+//  *       - Returns a COPY of the devotees array
+//  *       - Modifying returned array should not affect internal queue
   toArray() {
-    // Your code here
+    return this.#devotees.map(devotee => ({ ...devotee }));
   }
 
+//    *     static merge(queue1, queue2)
+//  *       - Takes two TempleQueue instances
+//  *       - Creates a NEW TempleQueue with name "${queue1.templeName}-${queue2.templeName}"
+//  *       - maxCapacity = queue1's capacity + queue2's capacity (use length as approximation
+//  *         or accept sum of both toArray lengths + some buffer)
+//  *       - Adds all devotees from queue1 first, then queue2 (maintaining order)
+//  *       - Returns the new merged queue
+//  *
+//  *     static fromArray(templeName, maxCapacity, arr)
+//  *       - Creates a new TempleQueue from an array of name strings
+//  *       - Each name becomes a "regular" type devotee
+//  *       - Returns the new queue
+//  *       - If arr is not an array, return empty queue
+//  *
+//  *   Iterator:
+//  *
+//  *     [Symbol.iterator]()
+//  *       - Makes the queue iterable with for...of
+//  *       - Yields each devotee object in order (front to back)
+//  *       - Does NOT remove devotees (non-destructive iteration)
   static merge(queue1, queue2) {
-    // Your code here
+    let name=`${queue1.templeName}-${queue2.templeName}`;
+    let maxc= queue1.#maxCapacity + queue2.#maxCapacity;
+     const merged = new TempleQueue(
+            `${queue1.templeName}-${queue2.templeName}`,
+            queue1.#maxCapacity + queue2.#maxCapacity
+        );
+        const devotees = [...queue1.#devotees,...queue2.#devotees];
+         merged.#devotees = devotees.map(devotee => ({ ...devotee }));
+
+
+        return merged;
   }
 
   static fromArray(templeName, maxCapacity, arr) {
-    // Your code here
+    const queue = new TempleQueue(templeName, maxCapacity);
+
+        if (!Array.isArray(arr)) {
+            return queue;
+        }
+
+        for (const name of arr) {
+            queue.enqueue(name, "regular");
+        }
+
+        return queue;
   }
 
   [Symbol.iterator]() {
-    // Your code here
+    let index = 0;
+    const devotees = this.#devotees;
+
+    return {
+        next() {
+            if (index < devotees.length) {
+                return {
+                    value: { ...devotees[index++] },
+                    done: false
+                };
+            }
+
+            return {
+                value: undefined,
+                done: true
+            };
+        }
+    };
+
   }
 }
+
+
+// *[Symbol.iterator]() {
+//     for (const devotee of this.#devotees) {
+//         yield { ...devotee };
+//     }
+// }

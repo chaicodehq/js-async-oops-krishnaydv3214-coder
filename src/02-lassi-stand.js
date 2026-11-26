@@ -72,7 +72,70 @@
  *   isLassiStand({});                       // => false
  */
 export function LassiStand(name, city) {
-  // Your code here
+     constructor(name, city,menu,orders,_nextOrderId ){
+      this.name = name
+      this.city = city
+       this.menu = [] 
+      this.orders = [] 
+      this._nextOrderId = 1 
+     }
+     LassiStand.prototype.addFlavor=function(flavor, price){
+      if(this.menu.includes(flavor)) return -1;
+      if (price<=0)  return -1;
+      this.menu.push({flavor,price});
+       return this.menu.length;
+
+     },
+      LassiStand.prototype.takeOrder=function(customerName, flavor, quantity){
+      // Validate quantity
+    if (quantity <= 0) {
+        return -1;
+    }
+
+    // Find flavor in menu
+    const item = this.menu.find(item => item.flavor === flavor);
+
+    if (!item) {
+        return -1;
+    }
+
+    // Create order
+    const order = {
+        id: this._nextOrderId,
+        customer: customerName,
+        flavor: flavor,
+        quantity: quantity,
+        total: item.price * quantity,
+        status: "pending"
+    };
+
+    // Store order
+    this.orders.push(order);
+
+    // Increment order ID
+    this._nextOrderId++;
+
+    return order.id;
+}
+
+   LassiStand.prototype. completeOrder=function(orderId){
+        let o=this.order.find((ele)=> ele.id=orderId);
+        if(!o || o.status==="completed") return false;
+        o.status="completed";
+        return true;
+   }
+
+    LassiStand.prototype.getRevenue=function(){ //  const oredrArr=
+             const ans= (this.order.filter((ele)=>ele.status==="pending")).reduce((ele,sum)=>{
+                    return  sum+ele.total;   
+              },0);
+              return ans;
+    }
+
+    LassiStand.prototype. getMenu=function(){
+        return [...this.menu];
+    }
+
 }
 
 // Add prototype methods here:
@@ -83,5 +146,5 @@ export function LassiStand(name, city) {
 // LassiStand.prototype.getMenu = function() { ... }
 
 export function isLassiStand(obj) {
-  // Your code here
+ return obj instanceof LassiStand;
 }

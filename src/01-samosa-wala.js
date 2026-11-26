@@ -74,13 +74,117 @@
  *   const boundFn = fixWithBind(cart);         // properly bound sellItem
  */
 export function createSamosaCart(ownerName, location) {
-  // Your code here
+  // return {
+  //   owner: ownerName,
+  //   location: location,
+  //   menu: { samosa: 15, jalebi: 20, kachori: 25 },
+  //   sales: [] ,
+  //   sellItem(itemName, quantity){
+  //     if( typeof "itemName"!="string" || quantity<=0) return -1;
+  //     let check=false;
+  //     for(const key in this.menu){
+  //       if(key==itemName) check==true;
+  //     }
+  //     if(check){
+  //       this.sales.push({
+  //         item: itemName,
+  //           quantity,
+  //           total: quantity*(this.menu[itemName].price)
+  //       })
+  //     }
+      
+  //   } ,
+  //   getDailySales(){
+  //     if(this.sales.legth==0) return 0;
+  //     let ans=this.sales.reduce((sum,ele)=> (sum+ele.total),0);
+  //     return ans;
+  //   },
+  //   getPopularItem(){
+  //      if(this.sales.length==0) return null;
+
+       
+  //   }
+
+  // }
+  return {
+    owner: ownerName,
+    location: location,
+
+    menu: {
+      samosa: 15,
+      jalebi: 20,
+      kachori: 25
+    },
+
+    sales: [],
+
+    sellItem(itemName, quantity) {
+      if (!(itemName in this.menu) || quantity <= 0) {
+        return -1;
+      }
+
+      const price = this.menu[itemName];
+      const total = price * quantity;
+
+      this.sales.push({
+        item: itemName,
+        quantity: quantity,
+        total: total
+      });
+
+      return total;
+    },
+
+    getDailySales() {
+      return this.sales.reduce((sum, sale) => sum + sale.total, 0);
+    },
+
+    getPopularItem() {
+      if (this.sales.length === 0) {
+        return null;
+      }
+
+      const itemQuantities = {};
+
+      for (const sale of this.sales) {
+        itemQuantities[sale.item] =
+          (itemQuantities[sale.item] || 0) + sale.quantity;
+      }
+
+      let popularItem = null;
+      let maxQuantity = 0;
+
+      for (const item in itemQuantities) {
+        if (itemQuantities[item] > maxQuantity) {
+          maxQuantity = itemQuantities[item];
+          popularItem = item;
+        }
+      }
+
+      return popularItem;
+    },
+
+    moveTo(newLocation) {
+      this.location = newLocation;
+      return `${this.owner} ka cart ab ${newLocation} pe hai!`;
+    },
+
+    resetDay() {
+      this.sales.length = 0;
+      return `${this.owner} ka naya din shuru!`;
+    }
+  };
+
+ 
 }
 
 export function demonstrateThisLoss(cart) {
-  // Your code here
+  const sell = cart.sellItem;
+  return sell;
+
 }
 
 export function fixWithBind(cart) {
-  // Your code here
+   const sell = cart.sellItem.bind(cart);
+  return sell;
 }

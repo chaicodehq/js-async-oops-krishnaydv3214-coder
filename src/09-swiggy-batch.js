@@ -87,26 +87,155 @@
  *   // => [{ status: "fulfilled", value: {...} },
  *   //     { status: "rejected", reason: "Item name required!" }]
  */
+
+
 export function prepareOrder(item, prepTime) {
-  // Your code here
+  if(!item) {
+    return  Promise.reject(new Error("Item name required!"));
+   
+  }
+  if(typeof prepTime!=="number" || prepTime<=0){
+    return  Promise.reject(new Error("Invalid prep time!"));
+  
+     
+  }
+  return new Promise((res,rej)=>{
+    setTimeout(()=>{
+        res({
+          item, 
+          ready: true, 
+          prepTime
+        })
+    },prepTime);
+  })
 }
+
+
 
 export function prepareBatch(items) {
-  // Your code here
+  if(items.length===0){
+    return  Promise.resolve([]);
+    
+  }
+  const pArr=items.map((item)=>{
+     return prepareOrder(item.name, item.prepTime) ;
+  })
+  return Promise.all(pArr);
+
 }
+
+
+
+//Promise.race
+// Promise.race() returns the result of the first Promise to settle.
+
+// Settle means either:
+// - Fulfilled (success).
+// - Rejected (failure)
 
 export function getFirstReady(items) {
-  // Your code here
+   if(items.length===0) return Promise.reject(new Error("No items to prepare!"));
+   const pArr=items.map((item)=>{
+    return  prepareOrder(item.name,item.prepTime);
+   })
+   return Promise.race(pArr);
 }
+
+
 
 export function prepareSafeBatch(items) {
-  // Your code here
+  //   if(items.length===0){
+  //    return  Promise.resolve([]);
+     
+  // }
+  // const pArr=items.map((item)=>{
+  //   return  prepareOrder(item.name,item.prepTime);
+  //  })
+  //  return Promise.allSettled(pArr);
+
+  // see carfully what is needed 
+//   But the assignment specifically requires:
+//   {
+//     status: "rejected",
+//     reason: errorMessage
+// }
+// JavaScript's native Promise.allSettled() returns:
+// {
+//     status: "rejected",
+//     reason: Error("Item name required!")
+// // }
+// Notice the difference: the assignment expects a string, not an Error object.
+   const pArr = items.map(item => {
+        return prepareOrder(item.name, item.prepTime);
+    });
+
+    return Promise.allSettled(pArr).then(results => {
+
+        return results.map(result => {
+
+            if (result.status === "rejected") {
+                return {
+                    status: "rejected",
+                    reason: result.reason.message
+                };
+            }
+
+            return result;
+        });
+
+    });
 }
+
+
 
 export function deliverWithTimeout(orderPromise, timeoutMs) {
-  // Your code here
+    if( timeoutMs<=0) return Promise.reject(new Error( "Invalid timeout!"));
+     const p=new Promise((res,rej)=>{
+        setTimeout(()=>{
+          rej(new Error("Delivery timeout!"))
+        },timeoutMs);
+     })
+    return Promise.race([
+      orderPromise,
+        p,
+    ])
 }
 
-export function batchWithRetry(items, maxRetries) {
-  // Your code here
+
+// * Function: batchWithRetry(items, maxRetries)
+//  *   - Tries prepareBatch(items)
+//  *   - If it fails, retries up to maxRetries times
+//  *   - Returns result of first successful attempt
+//  *   - If all attempts fail, throws the last error
+//  *   - maxRetries must be >= 0 (0 means no retries, just one attempt)
+//  *   - Each retry is a fresh call to prepareBatch
+//  *
+
+
+export async function batchWithRetry(items, maxRetries) { 
+
+  
+     if (!Number.isInteger(maxRetries) || maxRetries < 0) {
+        throw new Error("Invalid maxRetries!");
+    }
+
+    let lastError;
+
+   
+ for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        try {
+     
+            const result = await prepareBatch(items);
+
+            return result;
+      
+
+        } catch (error) {
+
+            lastError = error;
+        }
+      }
+
+    throw lastError;
 }
+
